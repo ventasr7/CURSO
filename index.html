@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Curso R7: Comienza tu Negocio Paso a Paso</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals & Subtle Earth Tones -->
+    <!-- Application Structure Plan: The application uses a two-phase structure: an initial authentication screen (login-section) and, upon successful login, the main course content (course-section). The course content is organized into expandable chapters, where Chapter 1 is open by default and others are locked. This linear, chapter-based structure with controlled access ensures a guided learning path and allows for content gating. The focus is on clarity and ease of navigation within each chapter through clear headings and concise content blocks. -->
+    <!-- Visualization & Content Choices: The course material is primarily textual, divided into logical chapters. Each chapter features a thematic emoji/Unicode icon (as a "placeholder image" to adhere to the NO SVG/Mermaid/Image URL constraint), a main topic, and detailed content. Interaction is limited to the login form and the display of only Chapter 1's content initially. This controlled display supports the "locked chapters" requirement, ensuring the user only accesses specific content as intended, which must be manually unlocked via code. Images are represented by relevant Unicode emojis embedded within the content. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8; /* Light, warm background */
+            color: #333333; /* Dark gray for text */
+        }
+        .chapter-content {
+            display: none;
+            overflow: hidden;
+            transition: max-height 0.7s ease-out;
+            max-height: 0;
+            opacity: 0;
+        }
+        .chapter-content.open {
+            display: block;
+            max-height: 2000px; /* Large enough for content, will collapse if shorter */
+            opacity: 1;
+        }
+        .lock-overlay {
+            background-color: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(4px);
+            z-index: 10;
+        }
+        .example-image-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 1.5rem;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background-color: #F7F2EC; /* Lighter background for examples */
+            border-radius: 0.5rem;
+            border: 1px solid #EAE3D9;
+        }
+        .example-image-icon {
+            font-size: 3rem; /* Larger emoji size for impact */
+            margin-bottom: 0.5rem;
+        }
+        .example-image-caption {
+            font-size: 0.9rem;
+            color: #6B6B6B;
+            text-align: center;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="login-section" class="min-h-screen flex items-center justify-center bg-[#F7F2EC] p-4">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md text-center border border-gray-100">
+            <h1 class="text-6xl font-extrabold text-[#8C6D46] mb-6">R7</h1>
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6">Accede a tu Curso Exclusivo</h2>
+            <p class="text-gray-600 mb-6">Introduce el código y la contraseña proporcionados para iniciar tu camino empresarial.</p>
+            
+            <div class="space-y-4 mb-6">
+                <input type="text" id="access-code" placeholder="Código de Acceso" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#B39B7C] text-gray-700 placeholder-gray-500">
+                <input type="password" id="access-password" placeholder="Contraseña" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#B39B7C] text-gray-700 placeholder-gray-500">
+            </div>
+            
+            <button id="login-button" class="w-full bg-[#8C6D46] text-white py-3 rounded-lg font-bold text-lg hover:bg-[#A68F6B] transition-colors duration-300 shadow-md hover:shadow-lg">
+                Ingresar al Curso
+            </button>
+            
+            <p id="error-message" class="text-red-600 mt-4 text-sm hidden">Código o contraseña incorrectos. Inténtalo de nuevo.</p>
+        </div>
+    </div>
+
+    <div id="course-section" class="min-h-screen hidden bg-[#FDFBF8] pb-16">
+        <header class="bg-white shadow-sm py-4 mb-8">
+            <div class="max-w-7xl mx-auto px-6 lg:px-8 flex justify-between items-center">
+                <div class="text-5xl font-extrabold text-[#8C6D46]">R7</div>
+                <h1 class="text-3xl md:text-4xl font-bold text-gray-800 text-center flex-1">
+                    Comienza tu Negocio: Una Guía Paso a Paso
+                </h1>
+            </div>
+        </header>
+
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <p class="text-xl text-gray-700 mb-10 text-center leading-relaxed">
+                Bienvenido al curso de R7. Aquí aprenderás, paso a paso, todo lo necesario para transformar tu idea en una empresa exitosa. ¡Prepárate para emprender!
+            </p>
+
+            <div id="chapters-container" class="space-y-8">
+                <!-- Chapters will be dynamically loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const loginSection = document.getElementById('login-section');
+            const courseSection = document.getElementById('course-section');
+            const accessCodeInput = document.getElementById('access-code');
+            const accessPasswordInput = document.getElementById('access-password');
+            const loginButton = document.getElementById('login-button');
+            const errorMessage = document.getElementById('error-message');
+            const chaptersContainer = document.getElementById('chapters-container');
+
+            // --- Credenciales del Curso (PUEDES CAMBIARLAS AQUÍ) ---
+            const CORRECT_CODE = "1234"; // Código de acceso
+            const CORRECT_PASSWORD = "1234"; // Contraseña de acceso
+            // --------------------------------------------------------
+
+            const chaptersData = [
+                {
+                    id: "capitulo-1",
+                    icon: "🚀",
+                    title: "Capítulo 1: La Chispa Inicial",
+                    mainTopic: "Transforma tu Idea en un Concepto Sólido",
+                    content: `
+                        <p class="mb-4">Este es el primer paso crucial. Todo negocio exitoso nace de una idea que resuelve un problema o satisface una necesidad. Pero una idea sola no basta; necesita ser estructurada y validada.</p>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">1.1 Identificación del Problema/Necesidad</h3>
+                        <p class="mb-4">Observa tu entorno. ¿Qué frustraciones experimenta la gente? ¿Qué carencias existen en el mercado? A menudo, las mejores ideas provienen de tus propias experiencias o de problemas que tú mismo has enfrentado. Escucha activamente a otros y busca patrones.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">💡</span>
+                            <p class="example-image-caption">Encuentra una idea que ilumine una solución a un problema real.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">1.2 La Propuesta de Valor Única (PVU)</h3>
+                        <p class="mb-4">Una vez que identifiques un problema, piensa en cómo tu solución es diferente y mejor que las existentes. ¿Qué te hace único? Tu PVU debe comunicar claramente los beneficios que tu negocio ofrecerá y por qué los clientes deberían elegirte a ti sobre la competencia. Es el corazón de tu mensaje.</p>
+                         <div class="example-image-container">
+                            <span class="example-image-icon">💎</span>
+                            <p class="example-image-caption">Tu Propuesta de Valor Única: Lo que te hace brillar.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">1.3 Tu Cliente Ideal (Buyer Persona)</h3>
+                        <p class="mb-4">No puedes venderle a todo el mundo. Define a quién le vas a vender. Crea un "buyer persona" detallado: edad, intereses, hábitos, desafíos, aspiraciones. Conocer a tu cliente ideal te ayudará a adaptar tu producto, tu marketing y tu mensaje para que resuenen directamente con ellos.</p>
+                         <div class="example-image-container">
+                            <span class="example-image-icon">🎯</span>
+                            <p class="example-image-caption">Conoce a tu cliente ideal como la palma de tu mano.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">1.4 Investigación de Mercado Preliminar</h3>
+                        <p class="mb-4">Antes de invertir tiempo y dinero, investiga. ¿Hay suficiente gente con este problema? ¿Están dispuestos a pagar por una solución? Analiza a la competencia: ¿quién más está resolviendo este problema y cómo lo hacen? Esto te dará una visión realista del panorama y te ayudará a afinar tu propuesta.</p>
+                         <div class="example-image-container">
+                            <span class="example-image-icon">🔍📊</span>
+                            <p class="example-image-caption">Analiza el mercado y a tu competencia.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">1.5 Validar la Idea: El MVP (Producto Mínimo Viable)</h3>
+                        <p class="mb-4">No necesitas un producto perfecto para empezar. Crea una versión básica de tu producto o servicio que resuelva el problema principal para tus clientes iniciales. Lánzala, recopila feedback, y mejora. Este enfoque ágil te permite aprender rápidamente y pivotar si es necesario sin grandes inversiones.</p>
+                         <div class="example-image-container">
+                            <span class="example-image-icon">⚙️🏢</span>
+                            <p class="example-image-caption">Construye tu Producto Mínimo Viable para probar tu idea.</p>
+                        </div>
+                        <p class="text-lg font-medium text-gray-700 mt-6">¡Recuerda: Una idea bien definida es el cimiento de un negocio duradero!</p>
+                    `,
+                    isLocked: false // ESTE CAPÍTULO ESTÁ ABIERTO POR DEFE
+                },
+                {
+                    id: "capitulo-2",
+                    icon: "🗺️",
+                    title: "Capítulo 2: El Mapa del Tesoro",
+                    mainTopic: "Elaborando tu Plan de Negocio Estratégico",
+                    content: `
+                        <p class="mb-4">El plan de negocio es tu hoja de ruta. No solo para ti, sino para socios, inversores y equipo. Es un documento vivo que te ayudará a mantener el rumbo y a tomar decisiones informadas.</p>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">2.1 Resumen Ejecutivo</h3>
+                        <p class="mb-4">Una visión general concisa de todo tu plan. Es la primera sección y a menudo la última que se escribe. Debe enganchar al lector y resumir la misión, los productos, el equipo y las proyecciones financieras.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">📜✨</span>
+                            <p class="example-image-caption">Tu resumen ejecutivo: la esencia de tu negocio.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">2.2 Descripción de la Empresa</h3>
+                        <p class="mb-4">Define la visión, misión, valores y objetivos de tu empresa. Describe la estructura legal (autónomo, sociedad, etc.) y explica por qué esta estructura es la adecuada para tu negocio.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🏢vision</span>
+                            <p class="example-image-caption">Define la identidad y el propósito de tu empresa.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">2.3 Análisis de Mercado</h3>
+                        <p class="mb-4">Profundiza en tu investigación de mercado. Análisis FODA (Fortalezas, Oportunidades, Debilidades, Amenazas), análisis de la competencia y tamaño del mercado. Entender tu entorno es vital.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🔎📈</span>
+                            <p class="example-image-caption">Comprende a fondo tu mercado y competencia.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">2.4 Organización y Gestión</h3>
+                        <p class="mb-4">Detalla la estructura de tu equipo, los roles clave y las responsabilidades. Si aún no tienes un equipo completo, describe los perfiles que buscarás. Esto demuestra que tienes un plan para el talento humano.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">👥</span>
+                            <p class="example-image-caption">Define la estructura de tu equipo y sus roles.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">2.5 Servicio o Línea de Productos</h3>
+                        <p class="mb-4">Describe en detalle lo que vendes. ¿Cuáles son las características? ¿Qué beneficios ofrecen a tus clientes? ¿Cuál es el ciclo de vida de tu producto? Incluye cualquier tecnología o propiedad intelectual relevante.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">📦✨</span>
+                            <p class="example-image-caption">Detalla tus productos o servicios.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">2.6 Marketing y Estrategia de Ventas</h3>
+                        <p class="mb-4">¿Cómo llegarás a tus clientes? Define tu estrategia de precios, canales de distribución, promoción y publicidad. Describe tu proceso de venta y cómo convertirás a los prospectos en clientes.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">📣🤝</span>
+                            <p class="example-image-caption">Diseña cómo atraerás y venderás a tus clientes.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">2.7 Solicitud de Financiación (Si Aplica)</h3>
+                        <p class="mb-4">Si buscas financiación, detalla cuánto necesitas, para qué lo usarás y cómo lo devolverás. Presenta proyecciones financieras realistas y atractivas.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">💰📄</span>
+                            <p class="example-image-caption">Prepara tu solicitud de financiación.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">2.8 Proyecciones Financieras</h3>
+                        <p class="mb-4">Incluye estados de resultados proyectados, flujos de efectivo y balances. Estas proyecciones deben ser realistas y basadas en suposiciones bien fundamentadas.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">📈💲</span>
+                            <p class="example-image-caption">Proyecta tus finanzas de manera realista.</p>
+                        </div>
+                        <p class="text-lg font-medium text-gray-700 mt-6">Un plan de negocio bien elaborado te dará confianza y dirección. ¡No es solo para inversores, es para ti!</p>
+                    `,
+                    isLocked: true
+                },
+                {
+                    id: "capitulo-3",
+                    icon: "⚖️",
+                    title: "Capítulo 3: Los Pilares Legales",
+                    mainTopic: "Estableciendo la Estructura Legal de tu Negocio",
+                    content: `
+                        <p class="mb-4">Elegir la estructura legal correcta es una decisión fundamental que afectará tus impuestos, tu responsabilidad personal y tu capacidad para obtener financiación. No te saltes este paso.</p>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">3.1 Tipos Comunes de Estructuras Legales</h3>
+                        <ul class="list-disc list-inside mb-4 space-y-2">
+                            <li><strong>Autónomo / Empresa Unipersonal:</strong> Eres el negocio. Sencillo de crear, pero tu patrimonio personal y el del negocio no están separados.</li>
+                            <li><strong>Sociedad de Responsabilidad Limitada (SRL/LLC):</strong> Una de las más populares. Ofrece protección de responsabilidad personal, separando tus bienes de los del negocio.</li>
+                            <li><strong>Corporación (S.A./Inc.):</strong> Entidad legal separada de sus propietarios. Mayor complejidad en la creación y mantenimiento, pero ofrece la máxima protección de responsabilidad y facilita la recaudación de capital.</li>
+                            <li><strong>Sociedad Colectiva (Partnership):</strong> Dos o más personas que comparten la propiedad y los beneficios, pero también las responsabilidades y deudas.</li>
+                        </ul>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🏛️✅</span>
+                            <p class="example-image-caption">Elige la estructura legal que mejor se adapte a tu negocio.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">3.2 Registro de tu Empresa</h3>
+                        <p class="mb-4">Una vez elegida la estructura, deberás registrar tu empresa ante las autoridades gubernamentales correspondientes. Esto generalmente implica registrar el nombre de tu empresa, obtener un número de identificación fiscal (como el RUC en algunos países) y presentar los documentos de constitución.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">📄✍️</span>
+                            <p class="example-image-caption">Registra tu empresa y obtén tu identificación fiscal.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">3.3 Licencias y Permisos</h3>
+                        <p class="mb-4">Dependiendo de tu industria y ubicación, necesitarás licencias y permisos específicos. Esto puede incluir permisos de zonificación, licencias de salud, licencias profesionales, permisos ambientales, etc. Investiga a fondo los requisitos locales y nacionales para evitar multas y problemas futuros.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🛂📜</span>
+                            <p class="example-image-caption">Asegúrate de tener todas las licencias y permisos necesarios.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">3.4 Cumplimiento Fiscal</h3>
+                        <p class="mb-4">Entender tus obligaciones fiscales es crucial. Esto incluye el IVA (Impuesto al Valor Agregado), el impuesto sobre la renta, impuestos sobre nóminas, etc. Considera contratar a un contador desde el principio para asegurarte de que cumples con todas las normativas y maximizas tus deducciones.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🧾💰</span>
+                            <p class="example-image-caption">Cumple con tus obligaciones fiscales.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">3.5 Aspectos Legales Adicionales</h3>
+                        <p class="mb-4">Contratos con proveedores, acuerdos con clientes, políticas de privacidad (si manejas datos), protección de la propiedad intelectual (marcas, patentes). Un abogado especializado en negocios puede ser un gran aliado en esta etapa.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">✍️🛡️</span>
+                            <p class="example-image-caption">Protege tu negocio con contratos y propiedad intelectual.</p>
+                        </div>
+                        <p class="text-lg font-medium text-gray-700 mt-6">La inversión en un buen asesoramiento legal desde el inicio te protegerá a largo plazo.</p>
+                    `,
+                    isLocked: true
+                },
+                {
+                    id: "capitulo-4",
+                    icon: "💰",
+                    title: "Capítulo 4: El Combustible",
+                    mainTopic: "Asegurando la Financiación para tu Negocio",
+                    content: `
+                        <p class="mb-4">Cada negocio necesita capital para arrancar y crecer. Entender tus opciones de financiación es clave para el despegue y la sostenibilidad de tu empresa.</p>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">4.1 Cálculo de tus Necesidades de Capital</h3>
+                        <p class="mb-4">Antes de buscar dinero, ¿cuánto necesitas y para qué? Haz un presupuesto detallado que incluya costos de inicio (registro, equipo, licencias), gastos operativos (alquiler, salarios, marketing) y un fondo de contingencia. Sé realista y conservador.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">💲📝</span>
+                            <p class="example-image-caption">Calcula con precisión cuánto capital necesitas.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">4.2 Bootstrapping (Autofinanciación)</h3>
+                        <p class="mb-4">Usar tus propios ahorros, ganancias iniciales o activos personales. Ventajas: control total, no hay deudas ni dilución de la propiedad. Desventajas: crecimiento limitado, riesgo personal si el negocio no funciona.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🐖💰</span>
+                            <p class="example-image-caption">Empieza con tus propios recursos.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">4.3 Amigos y Familia</h3>
+                        <p class="mb-4">Una fuente común de financiación inicial. Puede ser más flexible en términos de intereses y plazos, pero mezcla negocios con relaciones personales. Asegúrate de tener acuerdos claros y por escrito.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">👨‍👩‍👧‍👦🤝</span>
+                            <p class="example-image-caption">Considera el apoyo de amigos y familiares.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">4.4 Préstamos Bancarios y Líneas de Crédito</h3>
+                        <p class="mb-4">Los bancos ofrecen diversos tipos de préstamos (a corto, mediano, largo plazo). Requerirán un plan de negocio sólido, proyecciones financieras y, a menudo, garantías personales o colaterales.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🏦📈</span>
+                            <p class="example-image-caption">Explora opciones de préstamos bancarios.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">4.5 Inversores Ángeles</h3>
+                        <p class="mb-4">Individuos con alto patrimonio neto que invierten su propio dinero en startups prometedoras. Además de capital, a menudo aportan experiencia y contactos. A cambio, toman una participación accionaria en tu empresa.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">😇🤝</span>
+                            <p class="example-image-caption">Conecta con inversores ángeles.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">4.6 Capital de Riesgo (Venture Capital - VC)</h3>
+                        <p class="mb-4">Firmas que invierten grandes sumas en empresas con alto potencial de crecimiento a cambio de una participación significativa. Buscan un rápido y gran retorno de su inversión, lo que implica alta presión y expectativas.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">💼📈</span>
+                            <p class="example-image-caption">Busca capital de riesgo para un alto crecimiento.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">4.7 Subvenciones y Ayudas Gubernamentales</h3>
+                        <p class="mb-4">Algunos gobiernos u organizaciones ofrecen financiación no reembolsable para empresas que cumplen ciertos criterios (innovación, impacto social, sectores específicos). Requieren aplicaciones rigurosas y a menudo son muy competitivas.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🏢✨</span>
+                            <p class="example-image-caption">Explora subvenciones y ayudas.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">4.8 Crowdfunding</h3>
+                        <p class="mb-4">Recaudar pequeñas cantidades de dinero de un gran número de personas a través de plataformas online. Puede ser basado en recompensas (preventa), donaciones o inversión (equity crowdfunding).</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon"> crowd️💸</span>
+                            <p class="example-image-caption">Considera el crowdfunding para tu proyecto.</p>
+                        </div>
+                        <p class="text-lg font-medium text-gray-700 mt-6">La financiación es una herramienta, no un objetivo. Elige la opción que mejor se alinee con tu visión y etapa de crecimiento.</p>
+                    `,
+                    isLocked: true
+                },
+                {
+                    id: "capitulo-5",
+                    icon: "👥",
+                    title: "Capítulo 5: Los Artífices",
+                    mainTopic: "Construyendo un Equipo Fuerte y Comprometido",
+                    content: `
+                        <p class="mb-4">Tu equipo es uno de tus activos más valiosos. Las personas adecuadas pueden llevar tu negocio al éxito, mientras que las incorrectas pueden frenarlo. La selección y gestión del talento son cruciales.</p>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">5.1 Identifica los Roles Clave</h3>
+                        <p class="mb-4">Al principio, es posible que hagas muchas cosas solo, pero piensa en qué habilidades son indispensables para el crecimiento. ¿Necesitas a alguien en ventas, desarrollo de producto, marketing, finanzas? Prioriza las posiciones que impactarán directamente tu capacidad para generar ingresos o desarrollar tu oferta principal.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🧩📌</span>
+                            <p class="example-image-caption">Identifica las piezas clave para tu equipo.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">5.2 Busca Talento, no Solo Currículums</h3>
+                        <p class="mb-4">Las habilidades técnicas son importantes, pero la actitud, la ética de trabajo, la adaptabilidad y la alineación con la cultura de tu empresa son igualmente vitales. Busca personas apasionadas, proactivas y que compartan tu visión.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🌟👩‍💻</span>
+                            <p class="example-image-caption">Busca talento con pasión y actitud.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">5.3 Define Roles y Responsabilidades Claras</h3>
+                        <p class="mb-4">A medida que tu equipo crece, la ambigüedad puede generar conflictos y duplicidad de esfuerzos. Cada miembro debe saber exactamente qué se espera de él, sus objetivos y sus áreas de responsabilidad. Esto fomenta la eficiencia y la rendición de cuentas.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">📝✅</span>
+                            <p class="example-image-caption">Establece roles y responsabilidades claras.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">5.4 Cultiva una Cultura Empresarial Sólida</h3>
+                        <p class="mb-4">Desde el principio, establece los valores que guiarán a tu equipo. ¿Será una cultura de innovación, de servicio al cliente, de colaboración? Una cultura fuerte atrae y retiene a los mejores talentos y sirve como una brújula en tiempos de incertidumbre.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🌱🤝</span>
+                            <p class="example-image-caption">Fomenta una cultura empresarial fuerte.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">5.5 Herramientas y Procesos de Colaboración</h3>
+                        <p class="mb-4">Implementa herramientas que faciliten la comunicación y la gestión de proyectos (Slack, Trello, Asana). Establece reuniones regulares y eficientes. La comunicación abierta y transparente es la base de un equipo productivo.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">💬⚙️</span>
+                            <p class="example-image-caption">Utiliza herramientas para la comunicación y gestión.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">5.6 Feedback y Desarrollo Continuo</h3>
+                        <p class="mb-4">Ofrece feedback constructivo de manera regular y anima a tu equipo a hacer lo mismo. Invierte en su desarrollo profesional a través de capacitaciones o mentorías. Un equipo que aprende y crece es un equipo más fuerte.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🗣️📚</span>
+                            <p class="example-image-caption">Promueve el feedback y el desarrollo continuo.</p>
+                        </div>
+                        <p class="text-lg font-medium text-gray-700 mt-6">Un gran equipo puede superar cualquier desafío. Invierte en las personas tanto como en el producto.</p>
+                    `,
+                    isLocked: true
+                },
+                {
+                    id: "capitulo-6",
+                    icon: "🚀",
+                    title: "Capítulo 6: El Gran Día",
+                    mainTopic: "Desarrollo del Producto/Servicio y Estrategia de Lanzamiento",
+                    content: `
+                        <p class="mb-4">Has validado tu idea, tienes un plan, una estructura legal y quizás financiación. Ahora es el momento de construir tu oferta y presentársela al mundo. El lanzamiento es un arte tanto como una ciencia.</p>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">6.1 Desarrollo Iterativo de Producto/Servicio</h3>
+                        <p class="mb-4">No busques la perfección en la primera versión. Continúa desarrollando tu MVP, añadiendo características basadas en el feedback de los usuarios y las prioridades de tu plan de negocio. La agilidad es clave: construye, mide, aprende.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🛠️🔄</span>
+                            <p class="example-image-caption">Desarrolla tu producto de forma iterativa, aprendiendo y mejorando.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">6.2 Estrategia de Pre-lanzamiento y Marketing</h3>
+                        <p class="mb-4">Crea expectación antes de lanzar. Esto puede incluir una página de "próximamente", campañas de email marketing, presencia en redes sociales, contenido de blog relevante o relaciones públicas. Construye una lista de espera de clientes interesados.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">📢⏳</span>
+                            <p class="example-image-caption">Genera expectación antes del gran lanzamiento.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">6.3 El Plan de Lanzamiento</h3>
+                        <p class="mb-4">Define una fecha, un mensaje clave y los canales que utilizarás. ¿Será un lanzamiento suave (soft launch) a un grupo pequeño o un gran evento? Prepara tus materiales de marketing, tu sitio web y tus sistemas de soporte al cliente.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🗓️🗺️</span>
+                            <p class="example-image-caption">Planifica cada detalle de tu lanzamiento.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">6.4 Canales de Distribución y Ventas</h3>
+                        <p class="mb-4">¿Cómo llegarás a tus clientes? ¿Venta directa, online, a través de socios, distribuidores? Asegúrate de que tus canales estén listos y sean eficientes para manejar la demanda inicial.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🚚🛒</span>
+                            <p class="example-image-caption">Establece tus canales de distribución y ventas.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">6.5 Servicio al Cliente y Soporte</h3>
+                        <p class="mb-4">Desde el primer día, el servicio al cliente es fundamental. Asegúrate de tener un sistema para manejar preguntas, problemas y feedback. Los primeros clientes son cruciales para tu reputación y para obtener testimonios valiosos.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🎧💬</span>
+                            <p class="example-image-caption">Ofrece un excelente servicio y soporte al cliente.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">6.6 Recopilación y Análisis de Datos Post-lanzamiento</h3>
+                        <p class="mb-4">Mide todo lo que puedas: tráfico web, tasas de conversión, feedback de clientes, ventas, etc. Utiliza estos datos para entender qué funciona y qué no, y ajusta tu estrategia en consecuencia. Prepárate para iterar y mejorar constantemente.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">📈 analytics</span>
+                            <p class="example-image-caption">Analiza los datos de tu lanzamiento para mejorar.</p>
+                        </div>
+                        <p class="text-lg font-medium text-gray-700 mt-6">El lanzamiento es solo el principio. Lo que hagas después es lo que realmente determinará tu éxito a largo plazo.</p>
+                    `,
+                    isLocked: true
+                },
+                {
+                    id: "capitulo-7",
+                    icon: "📈",
+                    title: "Capítulo 7: Mirada al Futuro",
+                    mainTopic: "Crecimiento, Adaptación y Escalabilidad",
+                    content: `
+                        <p class="mb-4">El lanzamiento es un hito importante, pero el viaje del emprendedor es continuo. Esta fase se trata de optimizar, expandir y asegurar la sostenibilidad a largo plazo de tu negocio.</p>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">7.1 Optimización Continua y Eficiencia Operativa</h3>
+                        <p class="mb-4">Revisa regularmente tus procesos internos. ¿Hay formas de reducir costos sin sacrificar calidad? ¿Puedes automatizar tareas repetitivas? La eficiencia es clave para la rentabilidad a medida que escalas.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">⚙️⚡</span>
+                            <p class="example-image-caption">Optimiza tus operaciones para ser más eficiente.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">7.2 Retención de Clientes y Fidelización</h3>
+                        <p class="mb-4">Adquirir nuevos clientes es costoso. Enfócate en retener a los que ya tienes. Ofrece un excelente servicio post-venta, programas de fidelidad, comunicaciones personalizadas y sigue escuchando sus necesidades para ofrecerles más valor.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">💖🔁</span>
+                            <p class="example-image-caption">Fideliza a tus clientes existentes.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">7.3 Diversificación de Productos/Servicios</h3>
+                        <p class="mb-4">Una vez que tu oferta principal esté consolidada, considera expandirte. ¿Hay productos o servicios complementarios que tus clientes podrían necesitar? ¿Puedes adaptar tu solución a un nuevo segmento de mercado?</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🌳➕</span>
+                            <p class="example-image-caption">Explora la diversificación de tus ofertas.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">7.4 Expansión a Nuevos Mercados</h3>
+                        <p class="mb-4">Si tu modelo es escalable, puedes considerar expandirte geográficamente o a nuevos nichos de mercado. Esto requiere una investigación exhaustiva y una estrategia cuidadosa para adaptar tu oferta y tu mensaje a las nuevas audiencias.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🌍🚀</span>
+                            <p class="example-image-caption">Expande tu negocio a nuevos mercados.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">7.5 Innovación y Adaptación</h3>
+                        <p class="mb-4">El mercado cambia constantemente. Mantente al tanto de las tendencias, las nuevas tecnologías y las necesidades cambiantes de los clientes. La capacidad de innovar y adaptarte rápidamente es fundamental para la supervivencia a largo plazo.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">✨🔄</span>
+                            <p class="example-image-caption">Mantente innovando y adaptándote al cambio.</p>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">7.6 Planificación Sucesoria y Estrategia de Salida</h3>
+                        <p class="mb-4">Aunque parezca prematuro, pensar en el futuro a largo plazo es sabio. ¿Quieres vender tu empresa algún día? ¿Pasarla a la siguiente generación? ¿Cotizar en bolsa? Tener una idea de tu estrategia de salida puede influir en las decisiones que tomes hoy.</p>
+                        <div class="example-image-container">
+                            <span class="example-image-icon">🛣️🏁</span>
+                            <p class="example-image-caption">Planifica el futuro y la estrategia de salida de tu negocio.</p>
+                        </div>
+                        <p class="text-lg font-medium text-gray-700 mt-6">El crecimiento es un ciclo. Mide, aprende, adapta y sigue adelante. ¡El éxito es un viaje continuo!</p>
+                    `,
+                    isLocked: true
+                }
+            ];
+
+            // Función para renderizar los capítulos
+            function renderChapters() {
+                chaptersContainer.innerHTML = ''; // Limpiar capítulos existentes
+                chaptersData.forEach(chapter => {
+                    const chapterElement = document.createElement('div');
+                    chapterElement.id = chapter.id;
+                    chapterElement.className = `bg-white p-6 rounded-lg shadow-md border border-gray-100 relative ${chapter.isLocked ? 'cursor-not-allowed' : ''}`;
+                    
+                    let chapterContentHtml = chapter.content;
+                    let lockOverlay = '';
+
+                    if (chapter.isLocked) {
+                        // Si el capítulo está bloqueado, se superpone un mensaje de bloqueo
+                        chapterContentHtml = `
+                            <div class="chapter-content open">
+                                <p class="text-gray-600 mb-4">
+                                    <span class="text-6xl block text-center mb-4">🔒</span>
+                                    Este capítulo está bloqueado.
+                                </p>
+                                <p class="text-gray-500 text-center">Para desbloquearlo, necesitas cambiar la propiedad 'isLocked' a 'false' en el código de este capítulo.</p>
+                            </div>
+                        `;
+                        lockOverlay = `
+                            <div class="absolute inset-0 flex items-center justify-center lock-overlay rounded-lg">
+                                <span class="text-6xl text-gray-500 opacity-75">🔒</span>
+                            </div>
+                        `;
+                    } else {
+                        // Para capítulos abiertos, el contenido se muestra directamente (solo el Capítulo 1)
+                        // Note: .open class is added to chapter-content div to make it visible
+                        chapterContentHtml = `<div class="chapter-content open">${chapter.content}</div>`;
+                    }
+
+                    chapterElement.innerHTML = `
+                        <div class="flex flex-col sm:flex-row items-center mb-4 ${chapter.isLocked ? 'pointer-events-none opacity-60' : ''}">
+                            <div class="text-5xl mr-4 sm:mr-6 mb-4 sm:mb-0">${chapter.icon}</div>
+                            <div class="flex-1 text-center sm:text-left">
+                                <h2 class="text-2xl md:text-3xl font-bold text-gray-800">${chapter.title}</h2>
+                                <p class="text-lg text-gray-600 mt-1">${chapter.mainTopic}</p>
+                            </div>
+                        </div>
+                        ${chapterContentHtml}
+                        ${lockOverlay}
+                    `;
+                    chaptersContainer.appendChild(chapterElement);
+                });
+            }
+
+            // Manejar el inicio de sesión
+            loginButton.addEventListener('click', function() {
+                const enteredCode = accessCodeInput.value.trim();
+                const enteredPassword = accessPasswordInput.value.trim();
+
+                if (enteredCode === CORRECT_CODE && enteredPassword === CORRECT_PASSWORD) {
+                    loginSection.classList.add('hidden');
+                    courseSection.classList.remove('hidden');
+                    errorMessage.classList.add('hidden');
+                    renderChapters(); // Renderizar capítulos después del login exitoso
+                } else {
+                    errorMessage.classList.remove('hidden');
+                }
+            });
+
+            // Si quieres que el curso esté abierto por defecto para pruebas, descomenta estas líneas:
+            // loginSection.classList.add('hidden');
+            // courseSection.classList.remove('hidden');
+            // renderChapters();
+        });
+    </script>
+</body>
+</html>
